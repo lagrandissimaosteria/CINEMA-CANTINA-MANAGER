@@ -318,7 +318,7 @@ function _calcPrezzoCartaSuggerito(w){
   const iva = (parseInt(w.iva)||22)/100;
   const costoIva = p * (1 + iva);
   const molt = _getMolt(w);
-  return Math.ceil(costoIva * molt); // arrotonda all'euro superiore
+  return Math.max(25, Math.ceil(costoIva * molt)); // arrotonda all'euro superiore
 }
 function _getMoltLabel(w){
   const fmt = parseFloat(w.formato)||0.75;
@@ -5430,7 +5430,7 @@ function _movUpdateCartaPreview(){
   const costoIva = pAcq*(1+iva/100);
   // Il moltiplicatore dipende dal formato (grandi formati ×2.0): passarlo fisso
   // a 0.75 sovrastimava il prezzo carta suggerito su ogni magnum.
-  const suggerito = pAcq>0 ? Math.ceil(costoIva*_getMolt({prezzoAcq:pAcq,iva,nome,formato})) : null;
+  const suggerito = pAcq>0 ? Math.max(25, Math.ceil(costoIva*_getMolt({prezzoAcq:pAcq,iva,nome,formato}))) : null;
   if(!nome&&!prod){ preview.style.display='none'; return; }
   preview.style.display='block';
   body.innerHTML = `
@@ -8537,7 +8537,7 @@ function updateModalCalc(){
   // formula suggerita: fascia su prezzoAcq con IVA inclusa
   const _wTmp = {prezzoAcq: pAcq, iva, nome: document.getElementById("mf-nome")?.value||"", formato: _fmtParse(document.getElementById("mf-formato")?.value).formato};
   const molt = _getMolt(_wTmp);
-  const cartaSuggerita = pAcq>0 ? Math.ceil(costoIva * molt) : null;
+  const cartaSuggerita = pAcq>0 ? Math.max(25, Math.ceil(costoIva * molt)) : null;
   const cartaSuggeritaLabel = pAcq>0 ? _getMoltLabel(_wTmp) : "";
   const marg=carta&&costoIva?carta-costoIva:null;
   const margP=carta&&costoIva?((carta-costoIva)/carta)*100:null;
