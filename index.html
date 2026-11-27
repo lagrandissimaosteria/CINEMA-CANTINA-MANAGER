@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cantina · Osteria Lagrandissima</title>
+<title>Cantina · Nuova Osteria del Cinema</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#11171D">
@@ -532,6 +532,10 @@ input,select,textarea,button{font-family:var(--font-sans)}
 .mob-step-val{background:var(--bg2)!important;color:var(--txt)!important}
 .mob-confirm-btn{background:var(--amber)!important;border-color:var(--amber)!important;color:#14110B!important}
 .mob-acc-header{background:var(--bg2)!important}
+/* Nuova Osteria del Cinema: wordmark testuale finche' non c'e' il logo ufficiale */
+.brand-text{display:block;font-family:var(--font-sans);font-weight:700;font-size:15px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--txt)}
+.login-logo .brand-text{font-size:22px;text-align:center;max-width:300px}
+.brand-mark.brand-text-mark{height:auto;font-weight:700;font-size:13px;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -540,8 +544,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
 <div id="login-screen" class="login-bg">
   <div class="login-box">
     <div class="login-logo">
-      <div class="login-logo-icon"><img src="alga.svg" alt=""></div>
-      <img class="brand-wordmark" src="logo.svg" alt="Osteria Lagrandissima">
+      <span class="brand-text">Nuova Osteria del Cinema</span>
       <h1>Cantina</h1>
       <p>Gestione Professionale</p>
     </div>
@@ -569,7 +572,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
   <!-- SIDEBAR -->
   <div id="sidebar">
     <div class="sidebar-logo">
-      <h1><img class="brand-mark" src="alga.svg" alt=""><img class="brand-wordmark" src="logo.svg" alt="Osteria Lagrandissima"></h1>
+      <h1><span class="brand-mark brand-text-mark">OC</span><span class="brand-wordmark brand-text">Nuova Osteria del Cinema</span></h1>
       <p class="nav-btn-label">Cantina</p>
     </div>
     <nav id="sidebar-nav">
@@ -653,7 +656,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
 <div id="mob-screen">
   <div id="mob-topbar">
     <div id="mob-topbar-row1">
-      <h2><img class="brand-mark" src="alga.svg" alt=""> Inventario rapido</h2>
+      <h2>Inventario rapido</h2>
       <div style="display:flex;align-items:center;gap:8px">
         <div id="mob-db-status"><span class="db-dot off" id="mob-db-dot"></span><span id="mob-db-label">DB</span></div>
         <button id="mob-exit-btn" onclick="exitMobileMode()"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg> Desktop</button>
@@ -711,17 +714,18 @@ input,select,textarea,button{font-family:var(--font-sans)}
   </div>
 </div>
 
-<!-- ── CONFIG LOCALE · LA GRANDISSIMA OSTERIA ───────────────────────────────
+<!-- ── CONFIG LOCALE · NUOVA OSTERIA DEL CINEMA ─────────────────────────────
      Deve stare PRIMA di manager.js. È l'UNICO punto che distingue questo
      locale dagli altri due: manager.js è identico byte per byte sui tre repo.
-     dbUser "default" = partizione dati storica. NON cambiarlo: cambiarlo
-     significa staccare il locale da tutto il suo pregresso. -->
+     dbUser "cinema" = partizione isolata dentro il progetto Supabase di
+     Osteria Lagrandissima. NON cambiarlo dopo l'avvio: staccherebbe il locale
+     da tutto il suo pregresso. -->
 <script>
   window.CM_CONFIG = {
-    dbUser:              "default",
-    nomeLocale:          "Osteria Lagrandissima",
-    skuPrefix:           "LG-",
-    lsPrefix:            "lg_",
+    dbUser:              "cinema",
+    nomeLocale:          "Nuova Osteria del Cinema",
+    skuPrefix:           "OC-",
+    lsPrefix:            "oc_",
     theme:               "amber",
     trasferimenti:       true,
     servizioBottiglia:   0,
@@ -729,37 +733,47 @@ input,select,textarea,button{font-family:var(--font-sans)}
     servizioIva:         10,
     ivaSomministrazione: 10,
     mlQuartino:          375, // quartino servito in bottiglietta da 37,5 cl = 3 calici
-    // mar–dom. Sabato pranzo+cena, domenica solo pranzo → 6 giorni / 7 servizi.
-    giorniApertura:      [2,3,4,5,6,0],
+    // DA DEFINIRE: per ora tutti i giorni, un servizio al giorno.
+    giorniApertura:      [0,1,2,3,4,5,6],
 
     // Chiusure straordinarie: giorni in cui il locale non ha lavorato. Vengono
     // esclusi dal conteggio dei servizi, cosi' le medie per servizio non
     // scendono facendo sembrare una perdita quella che e' una chiusura.
     // La domenica si lavora a pranzo e lo scarico si fa verso le 18: la
     // competenza e' lo stesso giorno, non la sera precedente. 0=domenica.
-    turniDiurni:         [0],
+    turniDiurni:         [],
     oraStacco:           5,   // prima delle 05:00 si sta chiudendo la sera prima
 
-    chiusure: [
-      { da: "2026-08-08", a: "2026-08-24", nota: "Chiusura estiva" }
-    ],
-    serviziGiorno:       { 6:2 },
+    chiusure: [],
+    serviziGiorno:       {},
     authEmail:           true,
     authAdmins:          ["rossguidi90@gmail.com"],
 
-    // Bar: niente spina/fusti (birre e cocktail solo da bottiglia); birre vendute tutte a 8 € IVA incl.
+    // Bar: prezzi di vendita DA DEFINIRE; niente spina/fusti finche' non confermato.
     barFusti:            false,
-    barPrezzi:           { birre: 8 },
+    barPrezzi:           {},
 
     // Vista "Gruppo" (solo admin, sola lettura): affianca i dati degli altri
     // locali della stessa ragione sociale. La chiave e' quella pubblica del
     // progetto Portland; se la sua RLS richiede login, la sezione lo chiede.
     gruppo: [
+      { id:"osteria", nome:"Osteria Lagrandissima", dbUser:"default",
+        url:"https://aznqjmhzbehpmvxnxbzs.supabase.co",
+        key:"sb_publishable_FnsZcIMLdfbaABqmwx3I2A_rXfRmHhY" },
       { id:"portland", nome:"Portland", dbUser:"portland",
         url:"https://ixhxkqhggskmfdbzbdii.supabase.co",
         key:"sb_publishable_XahUMQq5VMlOfo3xYFiPUQ_3sMR7wzW" }
     ]
   };
+</script>
+<script>
+// Primo avvio: precompila il collegamento al database (progetto Supabase di
+// Osteria Lagrandissima, partizione "cinema"). Non sovrascrive valori gia' salvati.
+(function(){try{
+  var p=window.CM_CONFIG.lsPrefix;
+  if(!localStorage.getItem(p+"sb_url")) localStorage.setItem(p+"sb_url","https://aznqjmhzbehpmvxnxbzs.supabase.co");
+  if(!localStorage.getItem(p+"sb_key")) localStorage.setItem(p+"sb_key","sb_publishable_FnsZcIMLdfbaABqmwx3I2A_rXfRmHhY");
+}catch(e){}})();
 </script>
 <script src="manager.js?v=20261121magnum"></script>
 <script src="bar.js?v=20261019cal"></script>
