@@ -769,19 +769,22 @@ input,select,textarea,button{font-family:var(--font-sans)}
     servizioIva:         10,
     ivaSomministrazione: 10,
     mlQuartino:          375, // quartino servito in bottiglietta da 37,5 cl = 3 calici
-    // DA DEFINIRE: per ora tutti i giorni, un servizio al giorno.
-    giorniApertura:      [0,1,2,3,4,5,6],
+    // mar–dom (lunedì chiuso). Mar–ven solo cena, sabato pranzo+cena, domenica solo pranzo.
+    giorniApertura:      [2,3,4,5,6,0],
 
     // Chiusure straordinarie: giorni in cui il locale non ha lavorato. Vengono
     // esclusi dal conteggio dei servizi, cosi' le medie per servizio non
     // scendono facendo sembrare una perdita quella che e' una chiusura.
     // La domenica si lavora a pranzo e lo scarico si fa verso le 18: la
     // competenza e' lo stesso giorno, non la sera precedente. 0=domenica.
-    turniDiurni:         [],
+    turniDiurni:         [0],
     oraStacco:           5,   // prima delle 05:00 si sta chiudendo la sera prima
 
-    chiusure: [],
-    serviziGiorno:       {},
+    chiusure: [
+      { da: "2026-11-01", a: "2026-12-07", nota: "Prima dell'apertura (8 dicembre)" },
+      { da: "2026-12-24", a: "2026-12-26", nota: "Chiusura natalizia" }
+    ],
+    serviziGiorno:       { 6:2 },
     authEmail:           true,
     authAdmins:          ["rossguidi90@gmail.com"],
 
