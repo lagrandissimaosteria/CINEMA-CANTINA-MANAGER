@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cantina · Nuova Osteria del Cinema</title>
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#11171D">
+<link rel="icon" type="image/png" href="favicon.png?v=oc1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=oc1">
+<meta name="theme-color" content="#CD1719">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -532,10 +532,46 @@ input,select,textarea,button{font-family:var(--font-sans)}
 .mob-step-val{background:var(--bg2)!important;color:var(--txt)!important}
 .mob-confirm-btn{background:var(--amber)!important;border-color:var(--amber)!important;color:#14110B!important}
 .mob-acc-header{background:var(--bg2)!important}
-/* Nuova Osteria del Cinema: wordmark testuale finche' non c'e' il logo ufficiale */
-.brand-text{display:block;font-family:var(--font-sans);font-weight:700;font-size:15px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--txt)}
-.login-logo .brand-text{font-size:22px;text-align:center;max-width:300px}
-.brand-mark.brand-text-mark{height:auto;font-weight:700;font-size:13px;letter-spacing:.04em}
+/* ══ NUOVA OSTERIA DEL CINEMA · IDENTITÀ (presentazione brand, nov 2026) ══
+   Palette: Anteo #CD1719 · Acciuga #4B6471 · Mandorla #E4D4B7 · Sale #F3EEE4 · Nerello #663E44.
+   Fondi scuri derivati dall'Acciuga (leggibili con poca luce), testo Sale, accento
+   Mandorla; il rosso Anteo resta a marchio e azione principale. Titoli e numeri in
+   Courier Prime (eco della macchina da scrivere del logo), Archivo per il resto. */
+:root,html:has(#mob-screen[style*="flex"]){
+  --anteo:#CD1719;--acciuga:#4B6471;--mandorla:#E4D4B7;--sale:#F3EEE4;--nerello:#663E44;
+  --font-mono:'Courier Prime','Courier New',monospace;
+  --navy:#4B6471;
+  --bg:#12181C;--bg2:#182127;--bg3:#212C33;--border:#26323A;--border2:#35444E;
+  --txt:#F3EEE4;--txt1:#F3EEE4;--txt2:#E4D4B7;--txt3:#A8A398;--txt4:#7D7A72;
+  --amber:#E4D4B7;--amber2:#D6C29E;--amber3:#B09C78;--amber4:#4E4434;
+  --amber-rgb:228,212,183;--amber3-rgb:176,156,120;
+  --amber-glow:0 0 0 3px rgba(228,212,183,.22);
+  --accent:#8FAAB8;--accent2:#6F8E9E;--blue:#8FAAB8;--red:#EC6A5E;
+  --glass:#161E23;--glass-border:#26323A;
+  --ink:#F3EEE4;--n-50:#12181C;--n-100:#212C33;--n-200:#35444E;--n-500:#8FAAB8;--n-700:#E4D4B7;--n-900:#F3EEE4;
+}
+::selection{background:rgba(228,212,183,.3);color:var(--txt)}
+/* Marchio: rosso Anteo con logo in Sale, come nelle applicazioni del brand */
+.login-bg{background:var(--anteo)!important}
+.login-logo .brand-wordmark{max-width:none;width:auto;height:min(34vh,240px)}
+.login-logo h1{color:var(--sale)!important;opacity:.9}
+.login-card{background:var(--bg2)!important}
+.sidebar-logo{background:var(--anteo);border-bottom:0!important;text-align:center}
+.sidebar-logo .brand-wordmark{width:auto;max-width:none;height:150px;margin:0 auto}
+.sidebar-logo p{color:var(--sale)!important;opacity:.9;text-align:center}
+#sidebar.collapsed .sidebar-logo{padding:10px 0!important}
+#sidebar .sidebar-logo h1 .brand-mark{height:30px}
+/* Titoli e numeri in Courier Prime */
+.kpi-val,.giacenza-big,.calc-val,.mob-giacenza,.inv-table .giacenza-big,.modal-header h2,#topbar h1,.section-label em,.sidebar-logo p,.login-logo h1{font-family:var(--font-mono)!important;font-stretch:100%!important;letter-spacing:0!important}
+/* Azione principale in rosso Anteo */
+.btn-primary,.mob-confirm-btn{background:var(--anteo)!important;border-color:var(--anteo)!important;color:var(--sale)!important}
+.btn-primary:hover,.mob-confirm-btn:active{background:#B31315!important}
+/* Mobile: barra superiore rossa col marchio */
+#mob-topbar{background:var(--anteo)!important;border-bottom:0!important}
+#mob-topbar-row1 h2,#mob-topbar-row1 h2 *,#mob-db-label{color:var(--sale)!important}
+#mob-topbar input{background:var(--sale)!important;border:0!important;color:#1D1D1B!important}
+#mob-topbar input::placeholder{color:#6B665D}
+#mob-topbar button,#mob-exit-btn{border-color:rgba(243,238,228,.55)!important;color:var(--sale)!important}
 </style>
 </head>
 <body>
@@ -544,7 +580,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
 <div id="login-screen" class="login-bg">
   <div class="login-box">
     <div class="login-logo">
-      <span class="brand-text">Nuova Osteria del Cinema</span>
+      <img class="brand-wordmark" src="logo.svg?v=oc1" alt="Nuova Osteria del Cinema">
       <h1>Cantina</h1>
       <p>Gestione Professionale</p>
     </div>
@@ -572,7 +608,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
   <!-- SIDEBAR -->
   <div id="sidebar">
     <div class="sidebar-logo">
-      <h1><span class="brand-mark brand-text-mark">OC</span><span class="brand-wordmark brand-text">Nuova Osteria del Cinema</span></h1>
+      <h1><img class="brand-mark" src="alga.svg?v=oc1" alt=""><img class="brand-wordmark" src="logo.svg?v=oc1" alt="Nuova Osteria del Cinema"></h1>
       <p class="nav-btn-label">Cantina</p>
     </div>
     <nav id="sidebar-nav">
@@ -656,7 +692,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
 <div id="mob-screen">
   <div id="mob-topbar">
     <div id="mob-topbar-row1">
-      <h2>Inventario rapido</h2>
+      <h2><img class="brand-mark" src="alga.svg?v=oc1" alt=""> Inventario rapido</h2>
       <div style="display:flex;align-items:center;gap:8px">
         <div id="mob-db-status"><span class="db-dot off" id="mob-db-dot"></span><span id="mob-db-label">DB</span></div>
         <button id="mob-exit-btn" onclick="exitMobileMode()"><svg class="ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg> Desktop</button>
