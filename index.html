@@ -792,14 +792,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
     // Vista "Gruppo" (solo admin, sola lettura): affianca i dati degli altri
     // locali della stessa ragione sociale. La chiave e' quella pubblica del
     // progetto Portland; se la sua RLS richiede login, la sezione lo chiede.
-    gruppo: [
-      { id:"osteria", nome:"Osteria Lagrandissima", dbUser:"default",
-        url:"https://aznqjmhzbehpmvxnxbzs.supabase.co",
-        key:"sb_publishable_FnsZcIMLdfbaABqmwx3I2A_rXfRmHhY" },
-      { id:"portland", nome:"Portland", dbUser:"portland",
-        url:"https://ixhxkqhggskmfdbzbdii.supabase.co",
-        key:"sb_publishable_XahUMQq5VMlOfo3xYFiPUQ_3sMR7wzW" }
-    ]
+    gruppo: []   // la vista Gruppo vive solo nel gestionale di Osteria Lagrandissima
   };
 </script>
 <script>
