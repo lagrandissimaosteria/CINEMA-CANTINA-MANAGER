@@ -799,12 +799,23 @@ input,select,textarea,button{font-family:var(--font-sans)}
   };
 </script>
 <script>
-// Primo avvio: precompila il collegamento al database (progetto Supabase di
-// Osteria Lagrandissima, partizione "cinema"). Non sovrascrive valori gia' salvati.
+// Collegamento al database: dal 28/11/2026 il Cinema usa il proprio progetto
+// Supabase (non piu' la partizione "cinema" nel progetto di Lagrandissima).
+// - primo avvio: precompila il nuovo progetto;
+// - dispositivo ancora collegato al vecchio progetto: lo ricollega al nuovo e
+//   chiede un nuovo login (la sessione del vecchio progetto non vale sul nuovo).
+// Non tocca collegamenti diversi impostati a mano.
 (function(){try{
   var p=window.CM_CONFIG.lsPrefix;
-  if(!localStorage.getItem(p+"sb_url")) localStorage.setItem(p+"sb_url","https://aznqjmhzbehpmvxnxbzs.supabase.co");
-  if(!localStorage.getItem(p+"sb_key")) localStorage.setItem(p+"sb_key","sb_publishable_FnsZcIMLdfbaABqmwx3I2A_rXfRmHhY");
+  var NEW_URL="https://slerrqqdmokterkootul.supabase.co";
+  var NEW_KEY="sb_publishable_v5-XdAlQlFzL8gkNAniPlw_6f5xY82e";
+  var OLD_URL="https://aznqjmhzbehpmvxnxbzs.supabase.co";
+  var cur=localStorage.getItem(p+"sb_url");
+  if(!cur || cur===OLD_URL){
+    localStorage.setItem(p+"sb_url",NEW_URL);
+    localStorage.setItem(p+"sb_key",NEW_KEY);
+    if(cur===OLD_URL) localStorage.removeItem(p+"auth");
+  }
 }catch(e){}})();
 </script>
 <script src="manager.js?v=20261121magnum"></script>
