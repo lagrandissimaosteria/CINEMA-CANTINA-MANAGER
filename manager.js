@@ -95,7 +95,7 @@ function _pCalice(v){
 const NOME_LOCALE = CONFIG.nomeLocale;
 
 // Array di default definito una sola volta — riusato in init, reset e catch
-const TIPOLOGIE_DEFAULT = ["Rosso","Bianco","Rosato","Champagne","Metodo Classico","Metodo Classico Rosato","Rifermentato","Rifermentato Rosso","Rifermentato Rosato","Col Fondo","Ancestrale","Macerato","Orange","Passito","Dolce","Liquoroso"];
+const TIPOLOGIE_DEFAULT = ["Rosso","Bianco","Rosato","Champagne","Metodo Classico","Metodo Classico Rosato","Rifermentato","Rifermentato Rosso","Rifermentato Rosato","Col Fondo","Ancestrale","Metodo Charmat","Macerato","Orange","Passito","Dolce","Liquoroso"];
 let TIPOLOGIE = (()=>{ try{ const s=localStorage.getItem(_lsKey("tipologie")); return s?JSON.parse(s):[...TIPOLOGIE_DEFAULT]; }catch{ return [...TIPOLOGIE_DEFAULT]; } })();
 function _saveTipologie(){try{localStorage.setItem(_lsKey("tipologie"),JSON.stringify(TIPOLOGIE));}catch{} _pushSettings();}
 function _tipoOptsHtml(selected){
@@ -2122,6 +2122,7 @@ function _renderIfIdle(){
 }
 
 async function _flushSave(){
+  saveTimer = null; // il debounce e' scattato: altrimenti beforeunload crede per sempre a un salvataggio in sospeso e blocca il ricaricamento
   if(_saveInFlight){ _savePending = true; return; } // accoda — non droppa
 
   if(!_sb){ return; }
@@ -8147,6 +8148,7 @@ function renderImpostazioni(){
         <div><label class="form-label">Codice Fiscale</label><input class="form-input" id="loc-cf" value="${h(d.cf)}" placeholder="Codice fiscale società"></div>
         <div><label class="form-label">Codice SDI <span style="color:var(--txt4);font-size:11px;text-transform:none;letter-spacing:0">— per fatture elettroniche</span></label><input class="form-input" id="loc-sdi" value="${h(d.sdi||'')}" placeholder="es. ABC1234"></div>
         <div><label class="form-label">PEC <span style="color:var(--txt4);font-size:11px;text-transform:none;letter-spacing:0">— alternativa a SDI</span></label><input class="form-input" id="loc-pec" value="${h(d.pec||'')}" placeholder="es. azienda@pec.it"></div>
+        <div style="grid-column:1/-1"><label class="form-label">IBAN <span style="color:var(--txt4);font-size:11px;text-transform:none;letter-spacing:0">— conto del locale</span></label><input class="form-input" id="loc-iban" value="${h(d.iban||'')}" placeholder="IT00 X000 0000 0000 0000 0000 000" autocomplete="off" spellcheck="false" style="letter-spacing:.04em"></div>
       </div>
       <button class="btn-primary" style="margin-top:16px;width:100%;justify-content:center" onclick="salvaImpostazioni()">${ic("save")} Salva Impostazioni</button>
     </div>
@@ -8174,6 +8176,7 @@ function salvaImpostazioni(){
     cf:(document.getElementById("loc-cf")?.value||"").trim(),
     sdi:(document.getElementById("loc-sdi")?.value||"").trim(),
     pec:(document.getElementById("loc-pec")?.value||"").trim(),
+iban:(document.getElementById("loc-iban")?.value||"").replace(/\s+/g,"").toUpperCase().replace(/(.{4})(?=.)/g,"$1 "), // IBAN del locale, a gruppi di 4
     email:(document.getElementById("loc-email")?.value||"").trim(),
     telefono:(document.getElementById("loc-telefono")?.value||"").trim(),
     noteConsegna:(document.getElementById("loc-noteConsegna")?.value||"").trim(),
@@ -8501,6 +8504,11 @@ function renderModalBody(wine){
         </div>
         <input type="checkbox" id="mf-infresco" ${on?'checked':''} style="display:none">
       </div>`})()}
+      ${(()=>{const on=!!f.cartaBreve;return `<label style="display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 16px;border:1.5px solid var(--border2);border-radius:10px;cursor:pointer;user-select:none">
+        <input type="checkbox" id="mf-cartabreve" ${on?'checked':''} style="width:18px;height:18px;flex-shrink:0;accent-color:var(--amber)">
+        <span style="font-size:13px;font-weight:700;letter-spacing:.02em">In carta breve</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--txt4)">la mette nella carta breve, qualunque sia il prezzo</span>
+      </label>`})()}
       <div class="calc-panel">
         <div><div class="calc-label">Costo+IVA/bottiglia</div><div class="calc-val c-amber" id="mc-costoiva">—</div></div>
         <div><div class="calc-label">Margine Lordo/bottiglia</div><div class="calc-val" id="mc-margine">—</div></div>
@@ -8644,6 +8652,7 @@ function saveWine(){
     caliciAperta:parseInt(modalWine?.caliciAperta)||0,
     giacenza: modalWine ? (parseInt(modalWine.giacenza)||0) : 0, // vedi _rettificaGiacenzaLedger sotto
     inFresco:document.getElementById("mf-infresco")?.checked||false,
+cartaBreve:document.getElementById("mf-cartabreve")?.checked||false, // carta breve componibile (07/12/2026)
     sku:modalWine?.sku,
     frescoRicTs:modalWine?.frescoRicTs,
     lots:modalWine?.lots||[]
