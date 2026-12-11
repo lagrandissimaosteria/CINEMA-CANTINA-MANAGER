@@ -232,7 +232,44 @@ function renderTebiSync(){
 // Abbinamento solo per SKU (lo stesso scritto dalla sincronizzazione prodotti): bottiglie = scarico,
 // SKU "-C" = calici (stessa logica del mobile: la bottiglia esce quando si apre). Amari/distillati a dose
 // e prodotti bar non sono tracciati qui. Ogni scarico porta m.tebi.key: lo stesso giorno non si importa due volte.
-var tebiV = { files:[], righe:null, sel:{} };
+var tebiV = { files:[], righe:null, sel:{}, tavoli:{} };
+// ── SALE: dove è stato venduto ───────────────────────────────────────────────
+// Il report "Ordini di prodotti" non ha il tavolo; il "Report vendite" sì (ID Fattura → Tavolo).
+// Le due cose si uniscono per ID Fattura (tebiV.tavoli) e il tavolo diventa una sala con
+// CONFIG.saleTebi: [{ sala:"Sala Nobel", re:"^[ABC]\\d+$" }, { sala:"Soppalco", tavoli:["10","11"] }, …]
+// Senza saleTebi non cambia nulla. Il dettaglio finisce in m.tebi.sale = { "<sala>": { q, incasso } }:
+// è un'annotazione, non tocca quantità, ricavi né la chiave anti-doppione.
+function _tvSaleOn(){ return typeof CONFIG!=="undefined" && Array.isArray(CONFIG.saleTebi) && CONFIG.saleTebi.length>0; }
+function _tvSala(tavolo){
+  if(tavolo===undefined) return "Non rilevata";               // manca il Report vendite per quella fattura
+  const t = String(tavolo??"").trim();
+  if(!t || /^[-–—]$/.test(t)) return "Senza tavolo";
+  for(const r of CONFIG.saleTebi){
+    if(!r || !r.sala) continue;
+    if(Array.isArray(r.tavoli) && r.tavoli.map(x=>String(x).trim().toLowerCase()).includes(t.toLowerCase())) return r.sala;
+    if(r.re){ try{ if(new RegExp(r.re,"i").test(t)) return r.sala; }catch(e){} }
+  }
+  return "Altro";
+}
+function _tvTavoloRiga(r){
+  if(r.tavolo!==undefined && r.tavolo!==null) return r.tavolo;
+  const inv = String(r.inv||"").trim();
+  return (inv && tebiV.tavoli && Object.prototype.hasOwnProperty.call(tebiV.tavoli, inv))? tebiV.tavoli[inv] : undefined;
+}
+// "Report vendite" di Tebi (una riga per fattura): ID Fattura → Tavolo
+function _tvLeggiTavoli(aoa){
+  const isId = k => k==="idfattura" || k==="idinvoice", isTav = k => k==="tavolo" || k==="table" || k==="tablename" || k==="nometavolo";
+  const hi = aoa.findIndex(r=>r && r.some(c=>isId(_tvH(c))) && r.some(c=>isTav(_tvH(c))) && !r.some(c=>_tvH(c)==="sku"));
+  if(hi<0) return null;
+  const H = aoa[hi].map(_tvH), cId = H.findIndex(isId), cTav = H.findIndex(isTav), out = {};
+  for(let i=hi+1;i<aoa.length;i++){
+    const r = aoa[i]; if(!r) continue;
+    const id = String(r[cId]??"").trim();
+    if(!id || !/\|/.test(id)) continue;                        // righe-giorno, totali, intestazioni ripetute
+    out[id] = String(r[cTav]??"").trim();
+  }
+  return out;
+}
 const _tvH = s => _tbNorm(s).replace(/ /g,"");
 function _tvData(v){
   if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
@@ -246,7 +283,7 @@ function _tvLeggi(aoa){
   const hi = aoa.findIndex(r=>r && r.some(c=>_tvH(c)==="sku") && r.some(c=>_tvH(c)==="quantita"));
   if(hi<0) return null;
   const H = aoa[hi].map(_tvH), col = k => H.indexOf(k);
-  const cSku=col("sku"), cQ=col("quantita"), cDay=col("businessday"), cChiu=col("datadichiusura"), cNome=col("nomeproduct"), cInc=col("revenuetotaleinclvat"), cInv=col("idinvoice");
+  const cSku=col("sku"), cQ=col("quantita"), cDay=col("businessday"), cChiu=col("datadichiusura"), cNome=col("nomeproduct"), cInc=col("revenuetotaleinclvat"), cInv=Math.max(col("idinvoice"),col("idfattura")), cTav=["tavolo","table","tablename"].map(col).find(j=>j>=0)??-1;
   // XLSX: i totali sono formule ("=SUM(...)") → l'incasso si ricostruisce da imponibile + imposta
   const cParti = H.map((k,j)=>/^(importonetiva|importodellimpostaiva)\d+$/.test(k)? j : -1).filter(j=>j>=0);
   const num = v => typeof v==="number"? v : ((v==null || v==="" || /^=/.test(String(v)))? NaN : _tbNum(v));
@@ -261,7 +298,7 @@ function _tvLeggi(aoa){
     if(!sku || !q) continue;
     const day = (cDay>=0 && _tvData(r[cDay])) || gruppo || _tvData(r[cChiu]);
     if(!day) continue;
-    out.push({ sku, q, day, nome:String(r[cNome]??""), incasso:(cInc>=0 && isFinite(num(r[cInc])))? num(r[cInc]) : cParti.reduce((t,j)=>t+(isFinite(num(r[j]))? num(r[j]) : 0),0), inv:cInv>=0? String(r[cInv]??"") : "" });
+    out.push({ sku, q, day, nome:String(r[cNome]??""), incasso:(cInc>=0 && isFinite(num(r[cInc])))? num(r[cInc]) : cParti.reduce((t,j)=>t+(isFinite(num(r[j]))? num(r[j]) : 0),0), inv:cInv>=0? String(r[cInv]??"") : "", ...(cTav>=0? { tavolo:String(r[cTav]??"").trim() } : {}) });
   }
   return out;
 }
@@ -277,7 +314,7 @@ function _tvIndice(){
 }
 // Piano: righe aggregate per giorno+vino+tipo, con esito simulato in ordine cronologico
 function _tvPiano(){
-  const ix = _tvIndice(), agg = new Map(), extra = { bar:0, dose:new Map(), ignoti:new Map() };
+  const ix = _tvIndice(), agg = new Map(), extra = { bar:0, dose:new Map(), ignoti:new Map() }, saleOn = _tvSaleOn();
   (tebiV.righe||[]).forEach(r=>{
     if(/^BAR-/.test(r.sku)){ extra.bar += r.q; return; }
     const hit = ix.get(r.sku);
@@ -285,7 +322,9 @@ function _tvPiano(){
     if(!hit.cal && _tbSoloDose(hit.w)){ extra.dose.set(hit.w.nome,(extra.dose.get(hit.w.nome)||0)+r.q); return; }
     const key = `${r.day}|${hit.w.id}|${hit.cal?"C":"B"}`;
     const a = agg.get(key) || { key, day:r.day, w:hit.w, cal:hit.cal, q:0, incasso:0, nome:r.nome };
-    a.q += r.q; a.incasso += r.incasso; agg.set(key, a);
+    a.q += r.q; a.incasso += r.incasso;
+    if(saleOn){ const s = _tvSala(_tvTavoloRiga(r)); a.sale = a.sale || {}; const x = a.sale[s] || (a.sale[s] = { q:0, incasso:0 }); x.q += r.q; x.incasso += r.incasso; }
+    agg.set(key, a);
   });
   const fatti = new Set(movements.filter(m=>m.tebi && m.tebi.key).map(m=>m.tebi.key));
   const manuali = new Set(movements.filter(m=>m.tipo==="scarico" && !m.tebi).map(m=>`${m.data}|${m.wineId}`));
@@ -313,20 +352,27 @@ function tebiVCarica(ev){
     rd.onload = e=>{ try{
       const wb = csv? XLSX.read(e.target.result, { type:"string", raw:true }) : XLSX.read(e.target.result, { type:"array", cellDates:true });
       const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:null, raw:true });
-      const r = _tvLeggi(aoa); if(!r) throw new Error(`${f.name}: non è un report "Ordini di prodotti" di Tebi (mancano SKU/Quantità)`);
-      ok({ nome:f.name, righe:r });
+      const r = _tvLeggi(aoa);
+      if(r){ ok({ nome:f.name, righe:r }); return; }
+      const t = _tvLeggiTavoli(aoa);
+      if(t){ ok({ nome:f.name, righe:[], tavoli:t }); return; }
+      throw new Error(`${f.name}: non è un report Tebi riconosciuto ("Ordini di prodotti" con SKU/Quantità, o "Report vendite" con ID Fattura/Tavolo)`);
     }catch(err){ ko(err); } };
     rd.onerror = ()=>ko(new Error(f.name+": lettura fallita"));
     csv? rd.readAsText(f, "utf-8") : rd.readAsArrayBuffer(f);
   }))).then(res=>{
     // stesso giorno in due file (es. CSV + XLSX dello stesso report): si tiene il primo, niente doppioni
     const giorni = new Set(), righe = [];
-    res.forEach(x=>{ const gg = new Set(x.righe.map(r=>r.day)); const nuovi = x.righe.filter(r=>!giorni.has(r.day)); [...gg].forEach(d=>giorni.add(d)); righe.push(...nuovi); });
-    Object.assign(tebiV, { files:res.map(x=>x.nome), righe, sel:{} });
+    const tavoli = { ...(tebiV.tavoli||{}) }, prodotti = res.filter(x=>!x.tavoli);
+    res.forEach(x=>{ if(x.tavoli) Object.assign(tavoli, x.tavoli); });
+    prodotti.forEach(x=>{ const gg = new Set(x.righe.map(r=>r.day)); const nuovi = x.righe.filter(r=>!giorni.has(r.day)); [...gg].forEach(d=>giorni.add(d)); righe.push(...nuovi); });
+    // solo Report vendite: si tengono i tavoli e si aspetta il report prodotti
+    if(!prodotti.length){ tebiV.tavoli = tavoli; tebiV.filesTavoli = [...(tebiV.filesTavoli||[]), ...res.map(x=>x.nome)]; ev.target.value = ""; notify(`Tavoli caricati: ${Object.keys(tavoli).length} fatture. Ora carica il report "Ordini di prodotti"`); render(); return; }
+    Object.assign(tebiV, { files:[...(tebiV.filesTavoli||[]), ...res.map(x=>x.nome)], righe, sel:{}, tavoli, filesTavoli:[] });
     ev.target.value = ""; render();
   }).catch(err=>{ console.error(err); notify(err.message,"err"); ev.target.value = ""; });
 }
-function tebiVReset(){ Object.assign(tebiV, { files:[], righe:null, sel:{} }); render(); }
+function tebiVReset(){ Object.assign(tebiV, { files:[], righe:null, sel:{}, tavoli:{}, filesTavoli:[] }); render(); }
 function tebiVSet(k, v){ tebiV.sel[k] = v; render(); }
 function tebiVRegistra(){
   if(typeof _syncGate==="function" && !_syncGate("Scarico vendite Tebi")) return;
@@ -337,7 +383,8 @@ function tebiVRegistra(){
     const w = wines.find(x=>x.id===a.w.id); if(!w) return;
     const base = { id:uid(), wineId:w.id, wineName:w.nome, produttore:w.produttore, nazione:w.nazione||"", tipo:"scarico",
       data:a.day, fattura:`TEBI-${a.day}`, fornitore:"", costoUnitarioIva:calcCostoIvaBottiglia(w), prezzoCartaSnap:parseFloat(w.prezzoCarta)||0, ts,
-      tebi:{ key:a.key, q:a.q, incasso:_tbR2(a.incasso), file:fonte } };
+      tebi:{ key:a.key, q:a.q, incasso:_tbR2(a.incasso), file:fonte,
+        ...(a.sale? { sale:Object.fromEntries(Object.entries(a.sale).map(([k,v])=>[k,{ q:v.q, incasso:_tbR2(v.incasso) }])) } : {}) } };
     if(a.cal){
       const p = _caliciPiano(w, a.q);
       if(p.bt > (parseInt(w.giacenza)||0)) return;
@@ -367,7 +414,7 @@ function tebiVRegistra(){
 function renderTebiVendite(){
   const head = `<div class="pl-h">Cassa Tebi · vendite → scarichi</div>`;
   if(!tebiV.righe) return `${head}<div class="ex-list"><div class="ex-row"><div class="ex-main"><div class="ex-t">Scarica le bottiglie vendute in cassa</div>
-    <div class="ex-d">In Tebi: Insights → Elenco report → Report ordini di prodotti → un giorno → Esporta (CSV o Excel). Puoi caricare più giorni insieme. Abbinamento per SKU; i giorni già importati vengono saltati.</div></div>
+    <div class="ex-d">In Tebi: Insights → Elenco report → Report ordini di prodotti → un giorno → Esporta (CSV o Excel). Puoi caricare più giorni insieme. Abbinamento per SKU; i giorni già importati vengono saltati.${_tvSaleOn()? ` Per sapere in che sala è stato venduto, carica insieme anche il "Report vendite" degli stessi giorni (ha il tavolo di ogni conto).${Object.keys(tebiV.tavoli||{}).length? ` <b>Tavoli già caricati: ${Object.keys(tebiV.tavoli).length} conti.</b>` : ""}` : ""}</div></div>
     <label class="btn-outline btn-sm ex-btn" style="cursor:pointer">${ic("list")} Carica report<input type="file" accept=".csv,.xlsx" multiple onchange="tebiVCarica(event)" style="display:none"></label></div></div>`;
   const { righe, extra } = _tvPiano();
   const ES = { ok:["","da registrare"], manuale:["var(--amber,#c90)","già scaricato a mano quel giorno"], fatto:["var(--txt4)","già importato"], chiuso:["var(--txt4)","periodo chiuso"], giacenza:["var(--red)","giacenza insufficiente"] };
@@ -389,11 +436,58 @@ function renderTebiVendite(){
   const note = [];
   if(extra.dose.size) note.push(`Non tracciati (a dose): ${[...extra.dose].map(([n,q])=>`${h(n)} ×${q}`).join(", ")}`);
   if(extra.bar) note.push(`Prodotti bar: ${extra.bar} pezzi, gestiti nella sezione Bar`);
+  if(_tvSaleOn()){
+    const tot = {}; righe.filter(a=>a.esito!=="fatto" && a.sale).forEach(a=>Object.entries(a.sale).forEach(([k,v])=>{ tot[k]=(tot[k]||0)+v.q; }));
+    const ks = Object.keys(tot);
+    if(ks.length) note.push(`Per sala: ${ks.sort().map(k=>`${h(k)} ${tot[k]}`).join(" · ")}${tot["Non rilevata"]? ` <span style="color:var(--amber,#c90)">— "Non rilevata": manca il Report vendite di quei giorni</span>` : ""}`);
+  }
   if(extra.ignoti.size) note.push(`<span style="color:var(--red)">SKU non trovati nel gestionale</span>: ${[...extra.ignoti].map(([n,q])=>`${h(n)} ×${q}`).join(", ")}`);
   if(note.length) html += `<div style="font-size:12px;color:var(--txt3);margin:4px 0 8px;line-height:1.6">${note.join("<br>")}</div>`;
   html += `<div style="font-size:12px;color:var(--txt4);margin:4px 0 8px">Le voci senza SKU (es. "Bottiglia vino" a prezzo aperto) non si possono abbinare e vanno scaricate a mano. Data dello scarico = giornata di servizio di Tebi.</div>`;
   return html;
 }
+
+// ═══ PLANCIA · VENDITE PER SALA ═════════════════════════════════════════════
+// Legge m.tebi.sale degli scarichi nel periodo della plancia. Solo con CONFIG.saleTebi.
+function _plSaleDati(da, a){
+  const per = {}, senza = { cal:0, bt:0 };
+  (movements||[]).forEach(m=>{
+    if(m.tipo!=="scarico" || !m.data || m.data<da || m.data>a) return;
+    const cal = (parseInt(m.calici)||0)>0, sale = m.tebi && m.tebi.sale;
+    if(!sale){ if(cal) senza.cal += parseInt(m.calici)||0; else senza.bt += parseInt(m.qty)||0; return; }
+    Object.entries(sale).forEach(([k,v])=>{
+      const x = per[k] || (per[k] = { cal:0, bt:0, inc:0 });
+      if(cal) x.cal += parseInt(v.q)||0; else x.bt += parseInt(v.q)||0;
+      x.inc += parseFloat(v.incasso)||0;
+    });
+  });
+  return { per, senza };
+}
+function _plSaleBlocco(){
+  if(!_tvSaleOn() || typeof _plRange!=="function") return "";
+  const R = _plRange(), { per, senza } = _plSaleDati(R.da, R.a);
+  const ordine = [...CONFIG.saleTebi.map(r=>r.sala), "Senza tavolo", "Altro", "Non rilevata"];
+  const chiavi = [...new Set([...ordine.filter(k=>per[k]), ...Object.keys(per).sort()])];
+  const totInc = chiavi.reduce((t,k)=>t+per[k].inc,0);
+  const eur = v => (typeof fmt==="function")? fmt(v) : "€ "+v.toFixed(2);
+  let html = `<div class="pl-h">Vendite per sala · ${h(R.label)}</div>`;
+  if(!chiavi.length){
+    html += `<div class="kpi-card" style="padding:14px 18px;margin-bottom:18px;font-size:12.5px;color:var(--txt3)">Nessuno scarico con la sala nel periodo. La sala si ricava dal tavolo del conto in Tebi: si registra dagli import Tebi fatti insieme al "Report vendite".</div>`;
+    return html;
+  }
+  html += `<div class="kpi-grid g3" style="margin-bottom:10px">${chiavi.map(k=>{ const x = per[k], pct = totInc? Math.round(x.inc/totInc*100) : 0;
+    return `<div class="kpi-card kpi-compact"><div class="kpi-label">${h(k)}</div><div class="kpi-val">${eur(x.inc)}</div><div class="kpi-sub">${x.cal} calic${x.cal===1?"e":"i"} · ${x.bt} bottigli${x.bt===1?"a":"e"}${totInc? `<br><span style="color:var(--txt4)">${pct}% dell'incasso vino in cassa</span>` : ""}</div></div>`; }).join("")}</div>`;
+  const nota = [`Incasso registrato da Tebi (IVA inclusa) sulle vendite di vino abbinate al gestionale; la sala viene dal tavolo del conto.`];
+  if(senza.cal || senza.bt) nota.push(`Fuori da questo conteggio: ${senza.cal} calici e ${senza.bt} bottiglie scaricati senza sala (a mano, o importati senza il Report vendite).`);
+  if(per["Non rilevata"]) nota.push(`"Non rilevata": il conto non era nel Report vendite caricato.`);
+  html += `<div style="font-size:12px;color:var(--txt4);margin:0 0 18px;line-height:1.6">${nota.join("<br>")}</div>`;
+  return html;
+}
+(function(){
+  if(typeof _plSec2Vendite!=="function") return;
+  const _orig = _plSec2Vendite;
+  _plSec2Vendite = function(){ return _orig.apply(this, arguments) + _plSaleBlocco(); };
+})();
 
 // Aggancio alla pagina Export senza modificare manager.js
 (function(){
