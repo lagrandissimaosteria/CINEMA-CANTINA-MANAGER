@@ -790,6 +790,18 @@ input,select,textarea,button{font-family:var(--font-sans)}
       { da: "2026-12-24", a: "2026-12-26", nota: "Chiusura natalizia" }
     ],
     serviziGiorno:       { 6:2 },
+
+    // Vendite per sala (plancia): la sala si ricava dal tavolo del conto in Tebi,
+    // con i nomi tavolo della Planimetria Tebi. Il tavolo "9" esiste sia in Sala
+    // principale sia in Soppalco: finche' non si rinomina in Tebi resta a parte.
+    saleTebi: [
+      { sala: "Sala Nobel",      re: "^[ABC][1-6]$" },
+      { sala: "Sala principale", tavoli: ["1","2","3","4","5","6","7","8"] },
+      { sala: "Soppalco",        tavoli: ["10","11","12","13","14"] },
+      { sala: "Taverna",         tavoli: ["15","16","17","18"] },
+      { sala: "Giardino",        tavoli: ["19","20","21","22","23","24","25","26","27","28"] },
+      { sala: "Tavolo 9 (Sala principale o Soppalco)", tavoli: ["9"] }
+    ],
     authEmail:           true,
     authAdmins:          ["rossguidi90@gmail.com", "info@osteriadelcinema.it"],
 
@@ -826,7 +838,7 @@ input,select,textarea,button{font-family:var(--font-sans)}
 <script src="manager.js?v=20261211nobreve"></script>
 <script src="bar.js?v=20261019cal"></script>
 <script src="documenti.js?v=20261107"></script>
-<script src="tebi.js?v=3"></script>
+<script src="tebi.js?v=20261211sale"></script>
 <script src="importa-excel.js?v=20261209"></script>
 <script src="stampa-carta.js?v=20261211b"></script>
 <script src="cm-update.js" defer></script>
