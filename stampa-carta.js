@@ -378,7 +378,7 @@ o.innerHTML=""
 +"<div role='dialog' aria-modal='true' aria-label='Stampa carta vini' style=\"width:100%;max-width:400px;background:"+CREMA+";color:"+BLU+";border-radius:16px;padding:24px;font-family:'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif\">"
 +"<div style='font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.02em'>Stampa carta vini</div>"
 +"<p style='font-size:13px;color:"+BLU2+";margin:6px 0 18px'>Si apre la finestra di stampa: scegli <b>Salva come PDF</b> come destinazione.</p>"
-+["tutto|Carta completa con i calici","calici|Solo al calice","bottiglie|Solo bottiglie","breve|Carta breve","brevecal|Carta breve con i calici"].map(function(s,i){
++["tutto|Carta completa con i calici","calici|Solo al calice","bottiglie|Solo bottiglie"].map(function(s,i){
 var p=s.split("|");
 return "<label style='display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;cursor:pointer;border-top:1px solid rgba(29,29,27,.16)'>"
 +"<input type='radio' name='stc-m' value='"+p[0]+"'"+(i===0?" checked":"")+" style='accent-color:"+BLU+"'>"+p[1]+"</label>";
