@@ -816,19 +816,23 @@ input,select,textarea,button{font-family:var(--font-sans)}
   };
 </script>
 <script>
-// Collegamento al database: dal 28/11/2026 il Cinema usa il proprio progetto
-// Supabase (non piu' la partizione "cinema" nel progetto di Lagrandissima).
-// - primo avvio: precompila il nuovo progetto;
-// - dispositivo ancora collegato al vecchio progetto: lo ricollega al nuovo e
-//   chiede un nuovo login (la sessione del vecchio progetto non vale sul nuovo).
+// Collegamento al database: dal 15/12/2026 il Cinema torna nel progetto Supabase
+// di Lagrandissima (partizione "cinema"), primo passo verso il progetto unico del gruppo.
+// - primo avvio: precompila il progetto;
+// - dispositivo ancora collegato al progetto del Cinema: lo ricollega (tenendo una copia
+//   del vecchio collegamento) e chiede un nuovo login (la sessione non vale sul nuovo progetto).
 // Non tocca collegamenti diversi impostati a mano.
 (function(){try{
   var p=window.CM_CONFIG.lsPrefix;
-  var NEW_URL="https://slerrqqdmokterkootul.supabase.co";
-  var NEW_KEY="sb_publishable_v5-XdAlQlFzL8gkNAniPlw_6f5xY82e";
-  var OLD_URL="https://aznqjmhzbehpmvxnxbzs.supabase.co";
+  var NEW_URL="https://aznqjmhzbehpmvxnxbzs.supabase.co";
+  var NEW_KEY="sb_publishable_rIotpoh2POip1IY7NDnOAA_sAvDapzh";
+  var OLD_URL="https://slerrqqdmokterkootul.supabase.co";
   var cur=localStorage.getItem(p+"sb_url");
   if(!cur || cur===OLD_URL){
+    if(cur===OLD_URL){
+      localStorage.setItem(p+"bk_progettocinema_sb_url",cur);
+      localStorage.setItem(p+"bk_progettocinema_sb_key",localStorage.getItem(p+"sb_key")||"");
+    }
     localStorage.setItem(p+"sb_url",NEW_URL);
     localStorage.setItem(p+"sb_key",NEW_KEY);
     if(cur===OLD_URL) localStorage.removeItem(p+"auth");
